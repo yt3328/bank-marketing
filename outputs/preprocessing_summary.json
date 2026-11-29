@@ -1,0 +1,136 @@
+{
+  "scope": "Saved training partition only; diagnostic preprocessing previews, no classifiers fitted.",
+  "source_sha256": "dc8d576e9bda0f41ee891251bd84bab9a39ce576cba715aac08adc2374a01fde",
+  "split_sha256": "510ecaa07ccb9cd96ff01401c4f656093eef1b42fb42cc0a765728178ab4b7e7",
+  "training_row_count": 3616,
+  "input_predictors": [
+    "age",
+    "job",
+    "marital",
+    "education",
+    "balance",
+    "default",
+    "housing",
+    "loan",
+    "pdays",
+    "previous",
+    "poutcome"
+  ],
+  "pdays_representation": {
+    "days": "-1 and genuinely missing pdays become missing before training-fit median imputation.",
+    "previously_contacted": "1 for nonnegative pdays; 0 otherwise.",
+    "contact_history_missing": "1 only for genuinely missing pdays; distinguishes missing history from -1."
+  },
+  "cross_validation": "Use fresh build_preprocessor instances inside each model pipeline and fold; never reuse these previews.",
+  "previews": {
+    "scaled": {
+      "shape": [
+        3616,
+        35
+      ],
+      "feature_names": [
+        "numeric__age",
+        "numeric__balance",
+        "numeric__pdays",
+        "numeric__previous",
+        "categorical__job_admin.",
+        "categorical__job_blue-collar",
+        "categorical__job_entrepreneur",
+        "categorical__job_housemaid",
+        "categorical__job_management",
+        "categorical__job_retired",
+        "categorical__job_self-employed",
+        "categorical__job_services",
+        "categorical__job_student",
+        "categorical__job_technician",
+        "categorical__job_unemployed",
+        "categorical__job_unknown",
+        "categorical__marital_divorced",
+        "categorical__marital_married",
+        "categorical__marital_single",
+        "categorical__education_primary",
+        "categorical__education_secondary",
+        "categorical__education_tertiary",
+        "categorical__education_unknown",
+        "categorical__default_no",
+        "categorical__default_yes",
+        "categorical__housing_no",
+        "categorical__housing_yes",
+        "categorical__loan_no",
+        "categorical__loan_yes",
+        "categorical__poutcome_failure",
+        "categorical__poutcome_other",
+        "categorical__poutcome_success",
+        "categorical__poutcome_unknown",
+        "history__previously_contacted",
+        "history__contact_history_missing"
+      ],
+      "all_finite": true,
+      "numeric_imputation_medians": {
+        "age": 39.0,
+        "balance": 450.5,
+        "pdays": 187.0,
+        "previous": 0.0
+      }
+    },
+    "unscaled": {
+      "shape": [
+        3616,
+        35
+      ],
+      "feature_names": [
+        "numeric__age",
+        "numeric__balance",
+        "numeric__pdays",
+        "numeric__previous",
+        "categorical__job_admin.",
+        "categorical__job_blue-collar",
+        "categorical__job_entrepreneur",
+        "categorical__job_housemaid",
+        "categorical__job_management",
+        "categorical__job_retired",
+        "categorical__job_self-employed",
+        "categorical__job_services",
+        "categorical__job_student",
+        "categorical__job_technician",
+        "categorical__job_unemployed",
+        "categorical__job_unknown",
+        "categorical__marital_divorced",
+        "categorical__marital_married",
+        "categorical__marital_single",
+        "categorical__education_primary",
+        "categorical__education_secondary",
+        "categorical__education_tertiary",
+        "categorical__education_unknown",
+        "categorical__default_no",
+        "categorical__default_yes",
+        "categorical__housing_no",
+        "categorical__housing_yes",
+        "categorical__loan_no",
+        "categorical__loan_yes",
+        "categorical__poutcome_failure",
+        "categorical__poutcome_other",
+        "categorical__poutcome_success",
+        "categorical__poutcome_unknown",
+        "history__previously_contacted",
+        "history__contact_history_missing"
+      ],
+      "all_finite": true,
+      "numeric_imputation_medians": {
+        "age": 39.0,
+        "balance": 450.5,
+        "pdays": 187.0,
+        "previous": 0.0
+      }
+    }
+  },
+  "runtime": {
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.1.3",
+      "pandas": "2.2.3",
+      "scikit-learn": "1.6.1",
+      "matplotlib": "3.10.0"
+    }
+  }
+}
