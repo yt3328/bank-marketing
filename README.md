@@ -3,9 +3,10 @@
 NYU DS-GA 1007 final project: predict term-deposit subscriptions and examine
 whether ranking records can prioritize a limited marketing contact budget.
 
-Phases 1 and 2 are complete: original-data validation, a checksum-protected
-training/test split, training-set exploration, and reusable preprocessing.
-Classifier training and evaluation are the following stage.
+Phases 1 through 3 cover original-data validation, a checksum-protected
+training/test split, training-set exploration, reusable preprocessing, and
+training-only model comparison and selection. Held-out evaluation and customer
+ranking are the following stage.
 
 ## Setup and preparation
 
@@ -17,17 +18,20 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 python run_analysis.py --stage prepare
 python run_analysis.py --stage explore
+python run_analysis.py --stage train
 ```
 
 The supplied `data/raw/bank.csv` is the unchanged original UCI file. See
 [data/README.md](data/README.md) for provenance, parsing rules, and findings.
 Preparation validates an existing split before reusing it; a checksum mismatch
-fails instead of overwriting the split. Exploration requires that saved split
-and validates it before writing outputs. It never creates a replacement split.
+fails instead of overwriting the split. Exploration and training require that
+saved split and validate it before writing outputs. Neither creates a replacement
+split.
 
-All new EDA summaries and preprocessing preview fits use only the **3,616 saved
-training rows**. Full-source checks verify data and partition integrity; the
-905 test rows remain reserved for final evaluation.
+All EDA summaries, preprocessing fits, model tuning, and reported validation
+metrics use only the **3,616 saved training rows**. Full-source checks verify
+data and partition integrity; the 905 test rows remain reserved for final
+evaluation.
 
 This workspace was verified using Python 3.13.5, pandas 2.2.3, NumPy 2.1.3,
 scikit-learn 1.6.1, matplotlib 3.10.0, and pytest 8.3.4. Its local environment was
@@ -35,7 +39,8 @@ created with
 `/opt/anaconda3/bin/python -m venv --system-site-packages .venv` to reuse already
 installed packages; no package installation was needed. The setup above creates
 an isolated environment for another machine. Runtime versions are recorded in
-`outputs/data_audit.json` and `outputs/preprocessing_summary.json`.
+`outputs/data_audit.json`, `outputs/preprocessing_summary.json`, and
+`outputs/model_selection.json`.
 
 ## Checks
 
@@ -43,10 +48,11 @@ an isolated environment for another machine. Runtime versions are recorded in
 python -m pytest -q
 python run_analysis.py --stage prepare
 python run_analysis.py --stage explore
+python run_analysis.py --stage train
 ```
 
-All 30 tests passed. If an Anaconda environment crashes in `readline` when
-pytest imports `pdb` before tests run, use this optional fallback:
+All 43 tests passed. If an Anaconda environment crashes in `readline` when pytest imports `pdb`
+before tests run, use this optional fallback:
 
 ```bash
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -p no:debugging -q
@@ -57,9 +63,10 @@ keeping the data tests enabled. Test fixtures in `tests/fixtures/` are explicitl
 synthetic and are separate from project data.
 
 The checks cover nullable values, unseen categories, row order, input immutability,
-unchanged fitted statistics during validation transforms, and training-only
-partition use. Raw CSV, dictionary, provenance, and saved split bytes remain
-unchanged. No classifier has been fitted.
+unchanged fitted statistics during validation transforms, training-only partition
+use, CV-fold integrity, deterministic selection, and model reconstruction.
+Raw CSV, dictionary, provenance, saved split, and existing EDA output bytes remain
+unchanged. No held-out test predictions or evaluation have been performed.
 
 ## Training exploration
 
@@ -111,9 +118,61 @@ are age 39, balance 450.5, pdays 187, and previous 0. The diagnostic
 checks, runtime versions, and source/split checksums. Preview matrices and fitted
 objects are not saved for reuse.
 
-Future cross-validation must receive raw training predictors and fit a fresh
-preprocessor **inside each model pipeline and training fold**. Never preprocess
-the complete training partition once and cross-validate that transformed matrix.
+Cross-validation receives raw training predictors and fits a fresh preprocessor
+**inside each model pipeline and training fold**. Never preprocess the complete
+training partition once and cross-validate that transformed matrix. Fold-specific
+category vocabularies may produce different transformed widths; the 35-column
+preview is not a fixed modeling requirement.
+
+## Training-only model comparison
+
+```bash
+python run_analysis.py --stage train
+```
+
+One materialized `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)` is
+shared by every candidate. Fitting and validation folds are disjoint, each
+training row appears in validation exactly once, both classes occur in each
+fold, and no held-out test identifier enters CV. Saved fold assignments use the
+original source-row identifiers.
+
+| Family | Candidates | Tuned parameters |
+| --- | ---: | --- |
+| Majority-label / constant-prior baseline | 1 | `DummyClassifier(strategy="prior")`; no tuning |
+| Logistic regression | 6 | `C=[0.1, 1.0, 10.0]`, `class_weight=[None, "balanced"]` |
+| Decision tree | 12 | `max_depth=[3, 5, None]`, `min_samples_leaf=[5, 20]`, `class_weight=[None, "balanced"]` |
+| Random forest | 8 | `max_depth=[5, None]`, `min_samples_leaf=[2, 10]`, `class_weight=[None, "balanced"]` |
+
+Logistic regression uses scaled numeric inputs, `solver="liblinear"`, L2
+regularization, `max_iter=2000`, and `random_state=42`. Trees use unscaled inputs
+and `random_state=42`; the forest has 200 trees, `max_features="sqrt"`, and
+`n_jobs=1`. Every candidate is a complete preprocessing/classifier pipeline.
+The fixed search entails **135 validation fits** and **four full-training
+family-winner refits**. Search errors and convergence warnings are surfaced.
+
+GridSearchCV uses **Average precision (AP)** as the refitting and selection
+metric, with ROC-AUC as a secondary metric. AP is not trapezoidal PR-AUC. Each
+family's winner has the highest unrounded mean validation AP; an exact tie uses
+the first candidate in the fixed grid order. Across families, exact ties prefer
+baseline, logistic regression, decision tree, then random forest. The baseline
+can win overall, and the best learned model is recorded separately.
+
+Tables and the comparison figure report means and standard deviations across
+the five folds. The standard deviation describes fold-to-fold variation, not a
+confidence interval. These are tuning/CV comparisons; they do not replace the
+pending held-out evaluation. [Modeling notes](docs/modeling_notes.md) discuss the
+actual results and selection.
+
+`outputs/model_selection.json` freezes all family winners, including fixed and
+tuned estimator settings, preprocessing variants, seeds, selection rules,
+source/split checksums, runtime versions, and executed-source checksums. Fitted
+model objects are not serialized; the next stage can reconstruct and refit the
+frozen configurations without another search.
+
+Final-evaluation rules are recorded now without applying them to the held-out
+data: the positive class is encoded `yes=1`, classification uses
+`p_yes >= 0.5`, and ranking selects `ceil(0.2 * n)` records. Score ties use
+source-row identifier ascending. No threshold optimization is planned.
 
 ## Files and outputs
 
@@ -121,7 +180,9 @@ the complete training partition once and cross-validate that transformed matrix.
   selection, audit, and checksum-checked split persistence.
 - `bank_marketing/eda.py`: training summaries and figures.
 - `bank_marketing/preprocessing.py`: fresh scaled/unscaled preprocessing factories.
-- `run_analysis.py`: preparation and exploration entry point.
+- `bank_marketing/modeling.py`: complete model pipelines, shared folds, search,
+  selection, and comparison figure.
+- `run_analysis.py`: preparation, exploration, and training entry point.
 - `data/raw/`: unchanged CSV and accompanying original data dictionary.
 - `data/provenance.json`: source, retrieval time, archive members, and checksums.
 - `data/split_indices.json`: source row identifiers, seed, method, and class counts.
@@ -131,8 +192,16 @@ the complete training partition once and cross-validate that transformed matrix.
 - `outputs/tables/eda_*.csv` and `outputs/figures/eda_*.png`: training EDA outputs.
 - `outputs/preprocessing_summary.json`: training-only diagnostic previews.
 - `docs/eda_notes.md`: observations supported by generated training tables.
+- `outputs/tables/cv_results.csv`: all candidates, parameters, fold scores, means,
+  and standard deviations.
+- `outputs/tables/model_comparison.csv`: baseline and each learned family's winner.
+- `outputs/cv_folds.json`: shared fold assignments using original source-row IDs.
+- `outputs/model_selection.json`: frozen configurations and evaluation rules.
+- `outputs/figures/cv_model_comparison.png`: actual five-fold CV comparison.
+- `docs/modeling_notes.md`: interpretation and limits of model selection.
 - `tests/`: focused checks and clearly labeled small fixtures.
 - `requirements.txt` and `.gitignore`: minimal dependency setup and local-file exclusions.
 
-Next: classifier training with preprocessing fitted within training folds. Keep
-the test partition reserved for final evaluation.
+Next: reconstruct and refit the frozen configurations on the saved training
+partition, then perform the held-out evaluation and ranking analysis using the
+recorded rules. No new search or threshold optimization belongs in that stage.

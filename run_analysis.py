@@ -5,6 +5,7 @@ from importlib.metadata import version
 import json
 from pathlib import Path
 import platform
+import subprocess
 import sys
 
 import numpy as np
@@ -14,6 +15,7 @@ from bank_marketing.data import (
     EXCLUDED_COLUMNS,
     PREDICTOR_COLUMNS,
     audit_data,
+    encode_target,
     file_sha256,
     load_bank_data,
     load_or_create_split,
@@ -23,6 +25,7 @@ from bank_marketing.data import (
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent
+CODE_ROOT = Path(__file__).resolve().parent
 
 
 def load_source():
@@ -91,16 +94,21 @@ def prepare():
         print("Data anomalies found; inspect anomaly_counts and unexpected_categories in the audit.")
 
 
-def explore():
+def load_training_partition(stage):
     data, checksum, _ = load_source()
     split_path = PROJECT_ROOT / "data/split_indices.json"
     if not split_path.is_file():
         raise FileNotFoundError(
-            "Exploration requires existing data/split_indices.json; run prepare explicitly first."
+            f"{stage} requires existing data/split_indices.json; run prepare explicitly first."
         )
     split = json.loads(split_path.read_text(encoding="utf-8"))
     validate_split(split, data, checksum)
-    training = data.loc[split["train_row_ids"]].copy()
+    return data.loc[split["train_row_ids"]].copy(), split, checksum
+
+
+def explore():
+    training, _, checksum = load_training_partition("Exploration")
+    split_path = PROJECT_ROOT / "data/split_indices.json"
 
     from bank_marketing.eda import save_training_eda
     from bank_marketing.preprocessing import build_preprocessor
@@ -151,12 +159,103 @@ def explore():
     print("Wrote outputs/tables/eda_*.csv, outputs/figures/eda_*.png, and outputs/preprocessing_summary.json.")
 
 
+def train():
+    training, split, checksum = load_training_partition("Training")
+
+    from bank_marketing.modeling import run_model_comparison, save_comparison_figure
+
+    source_files = (
+        "run_analysis.py", "bank_marketing/data.py",
+        "bank_marketing/preprocessing.py", "bank_marketing/modeling.py",
+    )
+    code_checksums = {path: file_sha256(CODE_ROOT / path) for path in source_files}
+    starting_head = subprocess.run(
+        ["git", "-C", str(CODE_ROOT), "rev-parse", "HEAD"],
+        capture_output=True, text=True,
+    )
+    result = run_model_comparison(
+        select_predictors(training), encode_target(training),
+        held_out_row_ids=split["test_row_ids"],
+    )
+    if any(file_sha256(CODE_ROOT / path) != digest for path, digest in code_checksums.items()):
+        raise ValueError("Modeling source changed during comparison; outputs have not been replaced.")
+    split_checksum = file_sha256(PROJECT_ROOT / "data/split_indices.json")
+    common = {
+        "source_sha256": checksum,
+        "saved_split_sha256": split_checksum,
+        "training_row_count": len(training),
+    }
+    selection = {
+        **common,
+        "scope": "Training-only cross-validation and tuning; held-out evaluation pending.",
+        "training_class_counts": {str(label): int(count) for label, count in encode_target(training).value_counts().sort_index().items()},
+        "input_predictors": list(PREDICTOR_COLUMNS),
+        "selected_model": result["selected_model"],
+        "best_learned_model": result["best_learned_model"],
+        "family_winners": result["family_winners"],
+        "cv": {key: result["cv_folds"][key] for key in ("n_splits", "shuffle", "random_state")},
+        "metrics": {"primary": "average_precision", "primary_label": "Average precision (AP)", "secondary": "roc_auc"},
+        "selection_rules": {
+            "criterion": "Highest unrounded mean validation average_precision.",
+            "family_tie_order": ["baseline", "logistic_regression", "decision_tree", "random_forest"],
+            "within_family_ties": "First candidate in the fixed ParameterGrid order.",
+            "standard_deviation": "Population standard deviation across validation folds; fold-to-fold variation, not a confidence interval.",
+        },
+        "execution": {
+            "candidate_count": len(result["candidate_results"]),
+            "cv_fit_count": result["cv_fit_count"],
+            "full_training_refit_count": result["full_training_refit_count"],
+            "search_n_jobs": 1,
+            "random_forest_n_jobs": 1,
+            "estimator_random_state": 42,
+            "convergence_warnings": result["convergence_warnings"],
+            "convergence_policy": "ConvergenceWarning raises an error; no warnings are suppressed.",
+        },
+        "final_evaluation_rules": {
+            "positive_class": {"source_label": "yes", "encoded_value": 1},
+            "classification_threshold": 0.5,
+            "positive_prediction_rule": "p_yes >= 0.5",
+            "ranking_fraction": 0.2,
+            "selection_size_rule": "ceil(0.2 * n)",
+            "ranking_order": "p_yes descending; source_row_id ascending for score ties",
+            "threshold_optimization": False,
+        },
+        "runtime": {
+            "python": platform.python_version(),
+            "packages": {package: version(package) for package in (
+                "numpy", "pandas", "scikit-learn", "scipy", "joblib", "threadpoolctl", "matplotlib"
+            )},
+        },
+        "code_provenance": {
+            "source_file_sha256": code_checksums,
+            "starting_git_head": starting_head.stdout.strip() if starting_head.returncode == 0 else None,
+            "note": "Starting HEAD is context, not the executed revision; checksums identify the source used, including uncommitted changes.",
+        },
+    }
+    outputs = PROJECT_ROOT / "outputs"
+    (outputs / "tables").mkdir(parents=True, exist_ok=True)
+    result["candidate_results"].to_csv(outputs / "tables/cv_results.csv", index=False)
+    result["comparison"].to_csv(outputs / "tables/model_comparison.csv", index=False)
+    (outputs / "cv_folds.json").write_text(
+        json.dumps({**common, **result["cv_folds"]}, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+    )
+    (outputs / "model_selection.json").write_text(
+        json.dumps(selection, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+    )
+    save_comparison_figure(result["comparison"], outputs / "figures/cv_model_comparison.png")
+    print(f"Compared {len(result['candidate_results'])} candidates using {len(training):,} saved training rows.")
+    print(f"Completed {result['cv_fit_count']} validation fits and {result['full_training_refit_count']} full-training family refits.")
+    print(result["comparison"].to_string(index=False))
+    print(f"Selected overall: {result['selected_model']}; best learned model: {result['best_learned_model']}.")
+    print("Saved training-only CV results and frozen configurations; no held-out predictions or metrics computed.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stage", required=True, choices=["prepare", "explore"])
+    parser.add_argument("--stage", required=True, choices=["prepare", "explore", "train"])
     args = parser.parse_args()
     try:
-        {"prepare": prepare, "explore": explore}[args.stage]()
+        {"prepare": prepare, "explore": explore, "train": train}[args.stage]()
     except (OSError, ValueError) as error:
         parser.exit(1, f"{args.stage.capitalize()} failed: {error}\n")
 

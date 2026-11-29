@@ -1,0 +1,201 @@
+{
+  "source_sha256": "dc8d576e9bda0f41ee891251bd84bab9a39ce576cba715aac08adc2374a01fde",
+  "saved_split_sha256": "510ecaa07ccb9cd96ff01401c4f656093eef1b42fb42cc0a765728178ab4b7e7",
+  "training_row_count": 3616,
+  "scope": "Training-only cross-validation and tuning; held-out evaluation pending.",
+  "training_class_counts": {
+    "0": 3199,
+    "1": 417
+  },
+  "input_predictors": [
+    "age",
+    "job",
+    "marital",
+    "education",
+    "balance",
+    "default",
+    "housing",
+    "loan",
+    "pdays",
+    "previous",
+    "poutcome"
+  ],
+  "selected_model": "random_forest",
+  "best_learned_model": "random_forest",
+  "family_winners": {
+    "baseline": {
+      "estimator_class": "DummyClassifier",
+      "estimator_parameters": {
+        "constant": null,
+        "random_state": null,
+        "strategy": "prior"
+      },
+      "tuned_parameters": {},
+      "preprocessing_variant": "unscaled",
+      "candidate_index": 0,
+      "mean_average_precision": 0.11532060246211687,
+      "std_average_precision": 0.0006402968676077975,
+      "mean_roc_auc": 0.5,
+      "std_roc_auc": 0.0
+    },
+    "logistic_regression": {
+      "estimator_class": "LogisticRegression",
+      "estimator_parameters": {
+        "C": 1.0,
+        "class_weight": null,
+        "dual": false,
+        "fit_intercept": true,
+        "intercept_scaling": 1,
+        "l1_ratio": null,
+        "max_iter": 2000,
+        "multi_class": "deprecated",
+        "n_jobs": null,
+        "penalty": "l2",
+        "random_state": 42,
+        "solver": "liblinear",
+        "tol": 0.0001,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "tuned_parameters": {
+        "C": 1.0,
+        "class_weight": null
+      },
+      "preprocessing_variant": "scaled",
+      "candidate_index": 2,
+      "mean_average_precision": 0.3146713715195688,
+      "std_average_precision": 0.0455079716635713,
+      "mean_roc_auc": 0.6787357757727198,
+      "std_roc_auc": 0.02680783343999518
+    },
+    "decision_tree": {
+      "estimator_class": "DecisionTreeClassifier",
+      "estimator_parameters": {
+        "ccp_alpha": 0.0,
+        "class_weight": null,
+        "criterion": "gini",
+        "max_depth": null,
+        "max_features": null,
+        "max_leaf_nodes": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 20,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "random_state": 42,
+        "splitter": "best"
+      },
+      "tuned_parameters": {
+        "class_weight": null,
+        "max_depth": null,
+        "min_samples_leaf": 20
+      },
+      "preprocessing_variant": "unscaled",
+      "candidate_index": 5,
+      "mean_average_precision": 0.27136961192312475,
+      "std_average_precision": 0.04294235643940211,
+      "mean_roc_auc": 0.6473860570201103,
+      "std_roc_auc": 0.038593176284638916
+    },
+    "random_forest": {
+      "estimator_class": "RandomForestClassifier",
+      "estimator_parameters": {
+        "bootstrap": true,
+        "ccp_alpha": 0.0,
+        "class_weight": null,
+        "criterion": "gini",
+        "max_depth": null,
+        "max_features": "sqrt",
+        "max_leaf_nodes": null,
+        "max_samples": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 10,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "n_estimators": 200,
+        "n_jobs": 1,
+        "oob_score": false,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "tuned_parameters": {
+        "class_weight": null,
+        "max_depth": null,
+        "min_samples_leaf": 10
+      },
+      "preprocessing_variant": "unscaled",
+      "candidate_index": 3,
+      "mean_average_precision": 0.3395890923857574,
+      "std_average_precision": 0.05015523823189522,
+      "mean_roc_auc": 0.689930098250424,
+      "std_roc_auc": 0.03594399169497692
+    }
+  },
+  "cv": {
+    "n_splits": 5,
+    "shuffle": true,
+    "random_state": 42
+  },
+  "metrics": {
+    "primary": "average_precision",
+    "primary_label": "Average precision (AP)",
+    "secondary": "roc_auc"
+  },
+  "selection_rules": {
+    "criterion": "Highest unrounded mean validation average_precision.",
+    "family_tie_order": [
+      "baseline",
+      "logistic_regression",
+      "decision_tree",
+      "random_forest"
+    ],
+    "within_family_ties": "First candidate in the fixed ParameterGrid order.",
+    "standard_deviation": "Population standard deviation across validation folds; fold-to-fold variation, not a confidence interval."
+  },
+  "execution": {
+    "candidate_count": 27,
+    "cv_fit_count": 135,
+    "full_training_refit_count": 4,
+    "search_n_jobs": 1,
+    "random_forest_n_jobs": 1,
+    "estimator_random_state": 42,
+    "convergence_warnings": [],
+    "convergence_policy": "ConvergenceWarning raises an error; no warnings are suppressed."
+  },
+  "final_evaluation_rules": {
+    "positive_class": {
+      "source_label": "yes",
+      "encoded_value": 1
+    },
+    "classification_threshold": 0.5,
+    "positive_prediction_rule": "p_yes >= 0.5",
+    "ranking_fraction": 0.2,
+    "selection_size_rule": "ceil(0.2 * n)",
+    "ranking_order": "p_yes descending; source_row_id ascending for score ties",
+    "threshold_optimization": false
+  },
+  "runtime": {
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.1.3",
+      "pandas": "2.2.3",
+      "scikit-learn": "1.6.1",
+      "scipy": "1.15.3",
+      "joblib": "1.4.2",
+      "threadpoolctl": "3.5.0",
+      "matplotlib": "3.10.0"
+    }
+  },
+  "code_provenance": {
+    "source_file_sha256": {
+      "run_analysis.py": "6742881f00e428d180ad25c13f8e4a20b40ace7eea05379481ef2ba97f6067b0",
+      "bank_marketing/data.py": "619c6e31361dbab29e9fed9651c34338862e2b996e230efca79da79d69b6b28f",
+      "bank_marketing/preprocessing.py": "269969425db8fe84e0931152d5697b6ffb358e62e9663ad661ab74abcb1f8608",
+      "bank_marketing/modeling.py": "97d67664a4c0644c2a23b635bf86d7a72d42998ab494216ee7d38c000b736d7a"
+    },
+    "starting_git_head": "38f10d5d4751d9b7731f3233cc4f30478de7aeb1",
+    "note": "Starting HEAD is context, not the executed revision; checksums identify the source used, including uncommitted changes."
+  }
+}
