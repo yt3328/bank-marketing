@@ -1,0 +1,255 @@
+{
+  "row_count": 4521,
+  "column_count": 17,
+  "columns": [
+    "age",
+    "job",
+    "marital",
+    "education",
+    "default",
+    "balance",
+    "housing",
+    "loan",
+    "contact",
+    "day",
+    "month",
+    "duration",
+    "campaign",
+    "pdays",
+    "previous",
+    "poutcome",
+    "y"
+  ],
+  "column_types": {
+    "age": "int64",
+    "job": "string",
+    "marital": "string",
+    "education": "string",
+    "default": "string",
+    "balance": "int64",
+    "housing": "string",
+    "loan": "string",
+    "contact": "string",
+    "day": "int64",
+    "month": "string",
+    "duration": "int64",
+    "campaign": "int64",
+    "pdays": "int64",
+    "previous": "int64",
+    "poutcome": "string",
+    "y": "string"
+  },
+  "target_counts": {
+    "no": 4000,
+    "yes": 521
+  },
+  "target_proportions": {
+    "no": 0.8847600088476001,
+    "yes": 0.11523999115239991
+  },
+  "missing_counts": {
+    "age": 0,
+    "job": 0,
+    "marital": 0,
+    "education": 0,
+    "default": 0,
+    "balance": 0,
+    "housing": 0,
+    "loan": 0,
+    "contact": 0,
+    "day": 0,
+    "month": 0,
+    "duration": 0,
+    "campaign": 0,
+    "pdays": 0,
+    "previous": 0,
+    "poutcome": 0,
+    "y": 0
+  },
+  "unknown_counts": {
+    "job": 38,
+    "marital": 0,
+    "education": 187,
+    "default": 0,
+    "housing": 0,
+    "loan": 0,
+    "contact": 1324,
+    "month": 0,
+    "poutcome": 3705
+  },
+  "exact_duplicate_rows": 0,
+  "retained_predictor_duplicate_rows": 24,
+  "pdays_no_previous_contact_rows": 3705,
+  "negative_balance_rows": 366,
+  "numeric_summaries": {
+    "age": {
+      "count": 4521.0,
+      "mean": 41.17009511170095,
+      "std": 10.576210958711275,
+      "min": 19.0,
+      "25%": 33.0,
+      "50%": 39.0,
+      "75%": 49.0,
+      "max": 87.0
+    },
+    "balance": {
+      "count": 4521.0,
+      "mean": 1422.6578190665782,
+      "std": 3009.6381424673496,
+      "min": -3313.0,
+      "25%": 69.0,
+      "50%": 444.0,
+      "75%": 1480.0,
+      "max": 71188.0
+    },
+    "day": {
+      "count": 4521.0,
+      "mean": 15.915284229152842,
+      "std": 8.247667327229966,
+      "min": 1.0,
+      "25%": 9.0,
+      "50%": 16.0,
+      "75%": 21.0,
+      "max": 31.0
+    },
+    "duration": {
+      "count": 4521.0,
+      "mean": 263.96129174961294,
+      "std": 259.85663262468245,
+      "min": 4.0,
+      "25%": 104.0,
+      "50%": 185.0,
+      "75%": 329.0,
+      "max": 3025.0
+    },
+    "campaign": {
+      "count": 4521.0,
+      "mean": 2.793629727936297,
+      "std": 3.1098066601886134,
+      "min": 1.0,
+      "25%": 1.0,
+      "50%": 2.0,
+      "75%": 3.0,
+      "max": 50.0
+    },
+    "pdays": {
+      "count": 4521.0,
+      "mean": 39.766644547666445,
+      "std": 100.12112444301867,
+      "min": -1.0,
+      "25%": -1.0,
+      "50%": -1.0,
+      "75%": -1.0,
+      "max": 871.0
+    },
+    "previous": {
+      "count": 4521.0,
+      "mean": 0.5425790754257908,
+      "std": 1.6935623506071464,
+      "min": 0.0,
+      "25%": 0.0,
+      "50%": 0.0,
+      "75%": 0.0,
+      "max": 25.0
+    }
+  },
+  "anomaly_counts": {
+    "nonpositive_age": 0,
+    "day_outside_1_to_31": 0,
+    "negative_duration": 0,
+    "campaign_below_1": 0,
+    "pdays_below_minus_1": 0,
+    "negative_previous": 0,
+    "no_previous_contact_with_nonzero_previous": 0,
+    "previous_contact_with_zero_previous": 0
+  },
+  "unexpected_categories": {
+    "job": [],
+    "marital": [],
+    "education": [],
+    "default": [],
+    "housing": [],
+    "loan": [],
+    "contact": [],
+    "month": [],
+    "poutcome": []
+  },
+  "interpretation": {
+    "missing": "Empty or whitespace cells; literal unknown is counted separately.",
+    "pdays": "-1 means no previous contact and is preserved, including in summaries.",
+    "balance": "Negative account balances are retained as valid observed values.",
+    "duplicates": "Extra identical rows across all 17 source columns (keep=first).",
+    "predictor_matches": "Matching retained predictors do not establish duplicate records."
+  },
+  "source": {
+    "path": "data/raw/bank.csv",
+    "sha256": "dc8d576e9bda0f41ee891251bd84bab9a39ce576cba715aac08adc2374a01fde",
+    "source_url": "https://archive.ics.uci.edu/dataset/222/bank+marketing",
+    "download_url": "https://archive.ics.uci.edu/static/public/222/bank+marketing.zip",
+    "retrieved_at": "2026-11-29T15:53:49-05:00",
+    "download_archive": "bank+marketing.zip",
+    "download_sha256": "e0bf5f5de5b846e2f18e9d90606637267d46dfa260e0f17bb12e605db5efbeb4",
+    "original_archive": "bank.zip",
+    "original_archive_sha256": "99d7e8eb12401ed278b793984423915411ea8df099e1795f9fefe254f513fe5e",
+    "csv_member": "bank.csv",
+    "dictionary_member": "bank-names.txt",
+    "csv_sha256": "dc8d576e9bda0f41ee891251bd84bab9a39ce576cba715aac08adc2374a01fde",
+    "dictionary_sha256": "3899a77082573ed676a7dfce3765a5307915c7f11b1fe2f6f55fd3c5467c12f7",
+    "extraction": "Exact member bytes; no CSV rewriting or filtering."
+  },
+  "parsing": {
+    "delimiter": ";",
+    "quotechar": "\"",
+    "encoding": "utf-8",
+    "missing_values": "Empty or whitespace cells only; no automatic NA string conversion.",
+    "row_ids": "Zero-based source data-record positions in the index, excluding the header."
+  },
+  "predictor_columns": [
+    "age",
+    "job",
+    "marital",
+    "education",
+    "balance",
+    "default",
+    "housing",
+    "loan",
+    "pdays",
+    "previous",
+    "poutcome"
+  ],
+  "excluded_predictor_columns": [
+    "contact",
+    "day",
+    "month",
+    "duration",
+    "campaign"
+  ],
+  "target_mapping": {
+    "no": 0,
+    "yes": 1
+  },
+  "proposal_verification": {
+    "expected": {
+      "row_count": 4521,
+      "target_counts": {
+        "no": 4000,
+        "yes": 521
+      }
+    },
+    "matches_observed": true
+  },
+  "runtime": {
+    "python": "3.13.5",
+    "implementation": "CPython",
+    "executable": "/Users/taoyexiang/bank-marketing/.venv/bin/python",
+    "packages": {
+      "pandas": "2.2.3",
+      "numpy": "2.1.3",
+      "scikit-learn": "1.6.1",
+      "scipy": "1.15.3",
+      "joblib": "1.4.2",
+      "threadpoolctl": "3.5.0",
+      "pytest": "8.3.4"
+    }
+  }
+}
