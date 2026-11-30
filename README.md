@@ -10,6 +10,37 @@ The [presentation outline and Q&A](docs/presentation_outline.md) supports rehear
 the [submission checklist](docs/submission_checklist.md) tracks remaining team
 confirmations. Course submission has **not** been confirmed.
 
+## Submission package
+
+The confirmed assignment is **“Project: Code (final) and presentation.”** Final
+code and a presentation are required; a report and annexes are optional. One
+designated member submits one project for the entire group. Every uploaded
+filename must include the group name, **The Loss Functions**.
+
+The explicit deadline is **December 1, 2026, at 7:00 p.m. Eastern**. The platform
+name and accepted file extensions remain unconfirmed.
+
+Prepared upload filenames in a separate sibling folder, `../bank-marketing-submission/`:
+
+- `The_Loss_Functions_Code.zip`: a `git archive` of the final clean commit,
+  containing tracked project files under `The_Loss_Functions/`, without Git
+  history, local environments, caches, or incidental files.
+- `The_Loss_Functions_Presentation.ipynb`: an exact copy of the canonical
+  executed notebook; its repository filename stays unchanged.
+- `The_Loss_Functions_Presentation.html`: an exact copy of the canonical HTML;
+  its repository filename stays unchanged.
+
+These are the prepared package formats, not a claim that the platform accepts
+particular extensions. Verify the upload controls before submitting.
+
+The standalone notebook is an executed presentation copy. To rerun it, extract
+the code ZIP and follow its README using the notebook inside the extracted
+project. The HTML presentation can be viewed directly without running Python.
+
+The [submission checklist](docs/submission_checklist.md) leaves the uploader,
+roster, presentation slot, rehearsal, and submission receipt unconfirmed. Local
+packaging and GitHub publication do not constitute course submission.
+
 ## Main findings
 
 - Training records with a successful previous campaign outcome have a 65.66%

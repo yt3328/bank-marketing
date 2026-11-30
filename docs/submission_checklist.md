@@ -1,15 +1,34 @@
 # Submission checklist
 
 **Course submission has not been confirmed.** This checklist prepares the final
-code and draft presentation; it is not a submission receipt.
+code and presentation; it is not a submission receipt.
+
+## Confirmed submission-page rules
+
+Assignment: **Project: Code (final) and presentation.**
+
+The submission page confirms the following rules for **The Loss Functions**:
+
+- Final code and presentation are required; a report and annexes are optional.
+- One designated member submits one project for the entire group.
+- The group name must appear in every uploaded filename. The prepared filenames
+  use the consistent prefix `The_Loss_Functions_`.
+- The deadline is **December 1, 2026, at 7:00 p.m. Eastern**
+  (America/New_York, EST / UTC-05:00).
+
+These confirmed submission-page rules supplement the course guideline below.
+The platform name, accepted file extensions, and any upload-size limits have not
+been supplied; preparing ZIP, notebook, and HTML files does not confirm which
+extensions the platform accepts.
 
 ## Verified course requirements
 
 The [Fall 2026 course guideline](../references/Project_DSGA1007_Fall2026.pdf)
 specifies complete final code **together with a draft presentation**, due
 **December 1, 2026, at 7:00 p.m. Eastern** (America/New_York, EST / UTC-05:00).
-The accepted presentation forms are slides or Jupyter notebook Markdown cells;
-appendices are welcomed.
+The guideline accepts slides or Jupyter notebook Markdown cells as presentation
+forms and welcomes appendices; the submission page makes reports and annexes
+optional.
 
 | Requirement | Verified course rule |
 | --- | --- |
@@ -23,9 +42,9 @@ appendices are welcomed.
 
 The [proposal](../references/The_Loss_Functions_Bank_Proposal%202.pdf) identifies
 The Loss Functions but does not supply a member roster or group size. The
-provided guideline does not specify the course submission platform, our
-assigned slot, or an exact required upload/package format. These remain
-unconfirmed; their absence does not prevent preparing the deliverables.
+provided materials do not establish a platform name, our assigned slot, or
+accepted upload extensions and limits. These remain unconfirmed; their absence
+does not prevent preparing the deliverables.
 
 ## Team and course details to confirm
 
@@ -35,9 +54,40 @@ unconfirmed; their absence does not prevent preparing the deliverables.
 | Confirmed group size (2, 3, or 4) | **UNCONFIRMED**: ____________________ |
 | Assigned presentation date/time and location | **UNCONFIRMED**: ____________________ |
 | Course submission platform | **UNCONFIRMED**: ____________________ |
-| Required upload/package format | **UNCONFIRMED**: ____________________ |
-| Person responsible for upload | **UNASSIGNED**: ____________________ |
+| Accepted file extensions and upload limits | **UNCONFIRMED**: ____________________ |
+| One designated uploader for the entire group | **UNASSIGNED**: ____________________ |
 | Chosen timing variant and named speaker slots | **UNASSIGNED**: ____________________ |
+
+## Upload package
+
+Keep upload files outside the repository, in the sibling folder
+`../bank-marketing-submission/` relative to the project root. Canonical repository
+filenames remain unchanged.
+
+| Upload filename | Contents or canonical source |
+| --- | --- |
+| `The_Loss_Functions_Code.zip` | Tracked files from the final clean commit, under the top-level folder `The_Loss_Functions/` |
+| `The_Loss_Functions_Presentation.ipynb` | Exact copy of `notebooks/bank_marketing_analysis.ipynb` |
+| `The_Loss_Functions_Presentation.html` | Exact copy of `outputs/reports/bank_marketing_presentation.html` |
+
+The code ZIP includes source, requirements, tests, raw data and dictionary, saved
+split, frozen outputs, notebook, HTML, and documentation. Git history, local
+environments, caches, logs, and incidental files are excluded by archiving only
+the tracked final commit.
+
+The standalone notebook is an executed presentation copy. To rerun it, extract
+the code ZIP and follow its README using the notebook inside the extracted
+project. The HTML presentation can be viewed directly without running Python.
+
+The designated uploader should repeat these checks before uploading:
+
+- [ ] Verify the ZIP extracts successfully and matches the intended final commit.
+- [ ] Verify both standalone presentation files match their canonical originals
+  byte-for-byte.
+- [ ] Verify every upload filename contains the group-name prefix.
+- [ ] Verify protected analysis source, data, and scientific outputs are unchanged.
+- [ ] Confirm the platform accepts the prepared extensions and package sizes
+  before the designated member uploads them.
 
 ## Deliverable and reproducibility checks
 
@@ -72,7 +122,7 @@ unconfirmed; their absence does not prevent preparing the deliverables.
 ## Course submission confirmation
 
 - [ ] Complete final code uploaded to the confirmed course platform.
-- [ ] Draft presentation uploaded in the confirmed accepted format.
+- [ ] Presentation uploaded in the confirmed accepted format.
 - [ ] Both uploads completed by December 1, 2026, at 7:00 p.m. Eastern.
 - [ ] Submission receipt or platform confirmation saved by a team member.
 - [ ] All members informed of the completed submission and presentation slot.
