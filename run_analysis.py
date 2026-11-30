@@ -94,7 +94,7 @@ def prepare():
         print("Data anomalies found; inspect anomaly_counts and unexpected_categories in the audit.")
 
 
-def load_training_partition(stage):
+def load_partitioned_data(stage):
     data, checksum, _ = load_source()
     split_path = PROJECT_ROOT / "data/split_indices.json"
     if not split_path.is_file():
@@ -103,6 +103,11 @@ def load_training_partition(stage):
         )
     split = json.loads(split_path.read_text(encoding="utf-8"))
     validate_split(split, data, checksum)
+    return data, split, checksum
+
+
+def load_training_partition(stage):
+    data, split, checksum = load_partitioned_data(stage)
     return data.loc[split["train_row_ids"]].copy(), split, checksum
 
 
@@ -250,12 +255,158 @@ def train():
     print("Saved training-only CV results and frozen configurations; no held-out predictions or metrics computed.")
 
 
+def load_evaluation_inputs():
+    data, split, checksum = load_partitioned_data("Evaluation")
+    training = data.loc[split["train_row_ids"]].copy()
+    selection_path = PROJECT_ROOT / "outputs/model_selection.json"
+    if not selection_path.is_file():
+        raise FileNotFoundError("Evaluation requires existing outputs/model_selection.json from training.")
+    selection = json.loads(selection_path.read_text(encoding="utf-8"))
+    if not isinstance(selection, dict):
+        raise ValueError("Frozen model-selection metadata must be a JSON object.")
+    split_checksum = file_sha256(PROJECT_ROOT / "data/split_indices.json")
+    if selection.get("source_sha256") != checksum:
+        raise ValueError("Frozen model-selection source checksum mismatch.")
+    if selection.get("saved_split_sha256") != split_checksum:
+        raise ValueError("Frozen model-selection split checksum mismatch.")
+    if selection.get("input_predictors") != list(PREDICTOR_COLUMNS):
+        raise ValueError("Frozen predictor allowlist mismatch.")
+    expected_rules = {
+        "positive_class": {"source_label": "yes", "encoded_value": 1},
+        "classification_threshold": 0.5,
+        "positive_prediction_rule": "p_yes >= 0.5",
+        "ranking_fraction": 0.2,
+        "selection_size_rule": "ceil(0.2 * n)",
+        "ranking_order": "p_yes descending; source_row_id ascending for score ties",
+        "threshold_optimization": False,
+    }
+    if selection.get("final_evaluation_rules") != expected_rules:
+        raise ValueError("Frozen evaluation rules mismatch; threshold or ranking changes are not allowed.")
+    code_provenance = selection.get("code_provenance")
+    if not isinstance(code_provenance, dict) or not isinstance(code_provenance.get("source_file_sha256"), dict):
+        raise ValueError("Frozen model-selection source hashes are missing or invalid.")
+    recorded_hashes = code_provenance["source_file_sha256"]
+    for path in ("bank_marketing/data.py", "bank_marketing/preprocessing.py", "bank_marketing/modeling.py"):
+        if recorded_hashes.get(path) != file_sha256(CODE_ROOT / path):
+            raise ValueError(f"Frozen source hash mismatch for {path}.")
+
+    from bank_marketing.modeling import ESTIMATORS, FAMILY_ORDER, build_model_pipeline, select_winners
+
+    winners = selection.get("family_winners", {})
+    if not isinstance(winners, dict) or set(winners) != set(FAMILY_ORDER):
+        raise ValueError("Frozen model-family mappings are incomplete or unexpected.")
+    for family in FAMILY_ORDER:
+        configuration = winners[family]
+        if not isinstance(configuration, dict):
+            raise ValueError(f"Invalid frozen configuration for {family}.")
+        estimator_class, fixed = ESTIMATORS[family]
+        variant = "scaled" if family == "logistic_regression" else "unscaled"
+        if configuration.get("estimator_class") != estimator_class.__name__:
+            raise ValueError(f"Frozen estimator class mismatch for {family}.")
+        if configuration.get("preprocessing_variant") != variant:
+            raise ValueError(f"Frozen preprocessing variant mismatch for {family}.")
+        parameters = configuration.get("estimator_parameters")
+        if not isinstance(parameters, dict):
+            raise ValueError(f"Missing frozen estimator parameters for {family}.")
+        try:
+            reconstructed = build_model_pipeline(family, parameters).named_steps["classifier"]
+        except (TypeError, ValueError) as error:
+            raise ValueError(f"Invalid frozen estimator parameters for {family}: {error}") from error
+        if reconstructed.get_params(deep=False) != parameters:
+            raise ValueError(f"Incomplete frozen estimator parameter dictionary for {family}.")
+        if any(parameters.get(key) != value for key, value in fixed.items()):
+            raise ValueError(f"Frozen fixed estimator settings mismatch for {family}.")
+        tuned = configuration.get("tuned_parameters")
+        if not isinstance(tuned, dict) or any(parameters.get(key) != value for key, value in tuned.items()):
+            raise ValueError(f"Inconsistent frozen tuned parameters for {family}.")
+    try:
+        _, selected, learned = select_winners(pd.DataFrame([
+            {**winners[family], "model_family": family} for family in FAMILY_ORDER
+        ]))
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError(f"Invalid frozen CV-selection metadata: {error}") from error
+    if selection.get("selected_model") != selected or selected != "random_forest":
+        raise ValueError("Frozen CV-selected model identity mismatch; random_forest must remain selected.")
+    if selection.get("best_learned_model") != learned:
+        raise ValueError("Frozen best learned-model identity mismatch.")
+    training_counts = {str(label): int(count) for label, count in encode_target(training).value_counts().sort_index().items()}
+    if selection.get("training_row_count") != len(training) or selection.get("training_class_counts") != training_counts:
+        raise ValueError("Frozen training partition counts mismatch.")
+    test = data.loc[split["test_row_ids"]].copy()
+    provenance = {
+        "source_sha256": checksum,
+        "saved_split_sha256": split_checksum,
+        "model_selection_sha256": file_sha256(selection_path),
+    }
+    return training, test, selection, provenance
+
+
+def evaluate():
+    training, test, selection, provenance = load_evaluation_inputs()
+    from bank_marketing.evaluation import evaluate_frozen_models, save_evaluation_figures
+
+    source_files = (
+        "run_analysis.py", "bank_marketing/evaluation.py", "bank_marketing/data.py",
+        "bank_marketing/preprocessing.py", "bank_marketing/modeling.py",
+    )
+    code_checksums = {path: file_sha256(CODE_ROOT / path) for path in source_files}
+    result = evaluate_frozen_models(training, test, selection)
+    if any(file_sha256(CODE_ROOT / path) != digest for path, digest in code_checksums.items()):
+        raise ValueError("Evaluation source changed during fitting; outputs have not been replaced.")
+    counts = {}
+    for name, partition in (("training", training), ("test", test)):
+        counts[name] = {
+            "rows": len(partition),
+            "class_counts": {str(label): int(count) for label, count in encode_target(partition).value_counts().sort_index().items()},
+        }
+    summary = {
+        **provenance,
+        "scope": "Final held-out evaluation of the four frozen family winners; no search or threshold optimization.",
+        "selected_model": selection["selected_model"],
+        "selection_basis": "Frozen training-only CV average precision; unchanged by test results.",
+        "partitions": counts,
+        "full_training_refit_count": len(selection["family_winners"]),
+        "applied_rules": selection["final_evaluation_rules"],
+        "analytical_random_reference": result["random_reference"],
+        "test_metrics": result["test_metrics"].to_dict(orient="records"),
+        "top20_results": result["top20_results"].to_dict(orient="records"),
+        "probability_csv": {"float_format": "%.17g", "read_csv_float_precision": "round_trip"},
+        "runtime": {
+            "python": platform.python_version(),
+            "packages": {package: version(package) for package in (
+                "numpy", "pandas", "scikit-learn", "scipy", "joblib", "threadpoolctl", "matplotlib"
+            )},
+        },
+        "code_provenance": {
+            "source_file_sha256": code_checksums,
+            "training_source_file_sha256": selection["code_provenance"]["source_file_sha256"],
+            "note": "New runner/evaluation hashes identify evaluation code; the historical training runner hash remains unchanged in model_selection.json.",
+        },
+    }
+    outputs = PROJECT_ROOT / "outputs"
+    (outputs / "tables").mkdir(parents=True, exist_ok=True)
+    for key, filename in (
+        ("predictions", "test_predictions.csv"), ("test_metrics", "test_metrics.csv"),
+        ("top20_results", "top20_results.csv"), ("gains_curve", "test_gains_curve.csv"),
+    ):
+        result[key].to_csv(outputs / "tables" / filename, index=False, float_format="%.17g")
+    (outputs / "evaluation_summary.json").write_text(
+        json.dumps(summary, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+    )
+    save_evaluation_figures(result, outputs)
+    print(f"Refitted four frozen pipelines on {len(training):,} training rows; evaluated {len(test):,} held-out rows.")
+    print(result["test_metrics"].to_string(index=False))
+    print(result["top20_results"].to_string(index=False))
+    print(f"CV-selected model remains {selection['selected_model']}; no new selection or tuning performed.")
+    print("Wrote evaluation tables, summary, and four held-out figures.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stage", required=True, choices=["prepare", "explore", "train"])
+    parser.add_argument("--stage", required=True, choices=["prepare", "explore", "train", "evaluate"])
     args = parser.parse_args()
     try:
-        {"prepare": prepare, "explore": explore, "train": train}[args.stage]()
+        {"prepare": prepare, "explore": explore, "train": train, "evaluate": evaluate}[args.stage]()
     except (OSError, ValueError) as error:
         parser.exit(1, f"{args.stage.capitalize()} failed: {error}\n")
 

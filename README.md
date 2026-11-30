@@ -3,10 +3,11 @@
 NYU DS-GA 1007 final project: predict term-deposit subscriptions and examine
 whether ranking records can prioritize a limited marketing contact budget.
 
-Phases 1 through 3 cover original-data validation, a checksum-protected
+Phases 1 through 4 cover original-data validation, a checksum-protected
 training/test split, training-set exploration, reusable preprocessing, and
-training-only model comparison and selection. Held-out evaluation and customer
-ranking are the following stage.
+training-only model comparison and selection, and final held-out evaluation and
+customer ranking. The presentation-ready notebook and submission preparation
+are the following stage.
 
 ## Setup and preparation
 
@@ -19,6 +20,7 @@ python -m pip install -r requirements.txt
 python run_analysis.py --stage prepare
 python run_analysis.py --stage explore
 python run_analysis.py --stage train
+python run_analysis.py --stage evaluate
 ```
 
 The supplied `data/raw/bank.csv` is the unchanged original UCI file. See
@@ -26,12 +28,14 @@ The supplied `data/raw/bank.csv` is the unchanged original UCI file. See
 Preparation validates an existing split before reusing it; a checksum mismatch
 fails instead of overwriting the split. Exploration and training require that
 saved split and validate it before writing outputs. Neither creates a replacement
-split.
+split. Evaluation also requires the frozen model-selection file and verifies its
+source/split checksums, family configurations, rules, and reviewed module hashes
+before fitting or replacing outputs.
 
-All EDA summaries, preprocessing fits, model tuning, and reported validation
-metrics use only the **3,616 saved training rows**. Full-source checks verify
-data and partition integrity; the 905 test rows remain reserved for final
-evaluation.
+All EDA summaries, preprocessing fits, model tuning, and CV metrics use only the
+**3,616 saved training rows**. Evaluation refits the four frozen pipelines on
+those training rows, then predicts the **905 saved test rows**, containing 104
+subscribers and 801 non-subscribers. No preprocessing learns from the test data.
 
 This workspace was verified using Python 3.13.5, pandas 2.2.3, NumPy 2.1.3,
 scikit-learn 1.6.1, matplotlib 3.10.0, and pytest 8.3.4. Its local environment was
@@ -40,7 +44,7 @@ created with
 installed packages; no package installation was needed. The setup above creates
 an isolated environment for another machine. Runtime versions are recorded in
 `outputs/data_audit.json`, `outputs/preprocessing_summary.json`, and
-`outputs/model_selection.json`.
+`outputs/model_selection.json` and `outputs/evaluation_summary.json`.
 
 ## Checks
 
@@ -49,9 +53,10 @@ python -m pytest -q
 python run_analysis.py --stage prepare
 python run_analysis.py --stage explore
 python run_analysis.py --stage train
+python run_analysis.py --stage evaluate
 ```
 
-All 43 tests passed. If an Anaconda environment crashes in `readline` when pytest imports `pdb`
+All 77 tests passed. If an Anaconda environment crashes in `readline` when pytest imports `pdb`
 before tests run, use this optional fallback:
 
 ```bash
@@ -64,9 +69,10 @@ synthetic and are separate from project data.
 
 The checks cover nullable values, unseen categories, row order, input immutability,
 unchanged fitted statistics during validation transforms, training-only partition
-use, CV-fold integrity, deterministic selection, and model reconstruction.
-Raw CSV, dictionary, provenance, saved split, and existing EDA output bytes remain
-unchanged. No held-out test predictions or evaluation have been performed.
+use, CV-fold integrity, deterministic selection, model reconstruction, probability
+threshold boundaries, and ranking arithmetic. Raw CSV, dictionary, provenance,
+saved split, frozen model selection, CV artifacts, and prior EDA output bytes
+remain unchanged.
 
 ## Training exploration
 
@@ -159,8 +165,8 @@ can win overall, and the best learned model is recorded separately.
 
 Tables and the comparison figure report means and standard deviations across
 the five folds. The standard deviation describes fold-to-fold variation, not a
-confidence interval. These are tuning/CV comparisons; they do not replace the
-pending held-out evaluation. [Modeling notes](docs/modeling_notes.md) discuss the
+confidence interval. These are tuning/CV comparisons; they remain distinct from
+the final held-out results. [Modeling notes](docs/modeling_notes.md) discuss the
 actual results and selection.
 
 `outputs/model_selection.json` freezes all family winners, including fixed and
@@ -169,10 +175,64 @@ source/split checksums, runtime versions, and executed-source checksums. Fitted
 model objects are not serialized; the next stage can reconstruct and refit the
 frozen configurations without another search.
 
-Final-evaluation rules are recorded now without applying them to the held-out
-data: the positive class is encoded `yes=1`, classification uses
+The frozen final-evaluation rules specify the positive class encoded `yes=1`, classification using
 `p_yes >= 0.5`, and ranking selects `ceil(0.2 * n)` records. Score ties use
-source-row identifier ascending. No threshold optimization is planned.
+source-row identifier ascending. Evaluation applies these rules without threshold
+optimization or a new model search.
+
+## Held-out evaluation and ranking
+
+```bash
+python run_analysis.py --stage evaluate
+```
+
+The command reconstructs every family winner from its complete saved estimator
+parameters and preprocessing variant. Random forest remains the CV-selected
+model even if an alternative has a better held-out metric. The frozen training
+metadata stays unchanged; evaluation provenance records the new runner and
+evaluation-module hashes separately from the three reviewed training modules.
+
+Positive-class probabilities are located using encoded class 1 in `classes_`.
+AP and ROC-AUC use the original scores, including ties. Classification explicitly
+uses `p_yes >= 0.5`, with precision/recall/F1 and confusion counts at that fixed
+threshold. The constant-prior baseline predicts no positives because its training
+subscriber prior is below 0.5; zero-division handling returns zero precision,
+recall, and F1.
+
+Budget ranking is separate from threshold classification. Scores sort descending,
+then source-row IDs ascend for exact ties. The top `ceil(0.2 * n)` records are
+selected: 181 of 905 test records. Capture is selected subscribers divided by all
+test subscribers; precision is selected subscribers divided by 181; lift divides
+capture by the actual selected fraction `181/905`. Labels never determine
+ranking membership.
+
+The analytical random-contact reference reports expected capture `k/n`, expected
+precision equal to test prevalence, expected lift 1, and expected subscriber count
+`k * prevalence`. These expectations are separate from the constant-prior
+classifier's observed, source-ID-tiebroken ranking.
+
+Tables are saved under `outputs/tables/`: `test_metrics.csv`,
+`test_predictions.csv`, `top20_results.csv`, and `test_gains_curve.csv`. Four
+figures in `outputs/figures/` show ROC, step-rendered precision–recall, the selected
+forest's confusion matrix, and cumulative gains against the random diagonal.
+[Evaluation notes](docs/evaluation_notes.md) interpret the actual results and
+their limits. Ranking lift describes concentration of observed subscribers,
+not causal campaign uplift or revenue; this random historical split does not
+establish future-campaign performance.
+
+Prediction probabilities retain 17 significant digits. When rereading them, use
+round-trip-safe parsing:
+
+```python
+import pandas
+
+predictions = pandas.read_csv("outputs/tables/test_predictions.csv", float_precision="round_trip")
+```
+
+`outputs/evaluation_summary.json` records partition counts, source/split/frozen
+selection checksums, runtime/code provenance, applied rules, and the separately
+labeled analytical reference. Re-executing `evaluate` with unchanged inputs and
+rules is supported; no permanent test-set lock is created.
 
 ## Files and outputs
 
@@ -182,7 +242,9 @@ source-row identifier ascending. No threshold optimization is planned.
 - `bank_marketing/preprocessing.py`: fresh scaled/unscaled preprocessing factories.
 - `bank_marketing/modeling.py`: complete model pipelines, shared folds, search,
   selection, and comparison figure.
-- `run_analysis.py`: preparation, exploration, and training entry point.
+- `bank_marketing/evaluation.py`: frozen-model refits, held-out metrics, ranking,
+  analytical reference, and final figures.
+- `run_analysis.py`: preparation, exploration, training, and evaluation entry point.
 - `data/raw/`: unchanged CSV and accompanying original data dictionary.
 - `data/provenance.json`: source, retrieval time, archive members, and checksums.
 - `data/split_indices.json`: source row identifiers, seed, method, and class counts.
@@ -199,9 +261,13 @@ source-row identifier ascending. No threshold optimization is planned.
 - `outputs/model_selection.json`: frozen configurations and evaluation rules.
 - `outputs/figures/cv_model_comparison.png`: actual five-fold CV comparison.
 - `docs/modeling_notes.md`: interpretation and limits of model selection.
+- `outputs/tables/test_*.csv` and `outputs/tables/top20_results.csv`: final
+  predictions, metrics, ranking results, and full gains curves.
+- `outputs/figures/eval_*.png`: four held-out evaluation figures.
+- `outputs/evaluation_summary.json`: frozen inputs, applied rules, and provenance.
+- `docs/evaluation_notes.md`: held-out findings and interpretation limits.
 - `tests/`: focused checks and clearly labeled small fixtures.
 - `requirements.txt` and `.gitignore`: minimal dependency setup and local-file exclusions.
 
-Next: reconstruct and refit the frozen configurations on the saved training
-partition, then perform the held-out evaluation and ranking analysis using the
-recorded rules. No new search or threshold optimization belongs in that stage.
+Next: prepare the presentation-ready notebook and final submission using these
+verified artifacts. Preserve the frozen model choice and evaluation rules.

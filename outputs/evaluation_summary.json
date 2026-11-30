@@ -1,0 +1,176 @@
+{
+  "source_sha256": "dc8d576e9bda0f41ee891251bd84bab9a39ce576cba715aac08adc2374a01fde",
+  "saved_split_sha256": "510ecaa07ccb9cd96ff01401c4f656093eef1b42fb42cc0a765728178ab4b7e7",
+  "model_selection_sha256": "596899a77a96983e0ba44ee42390e966ba2ee31a210a3de1f3344ed41cbbd1e3",
+  "scope": "Final held-out evaluation of the four frozen family winners; no search or threshold optimization.",
+  "selected_model": "random_forest",
+  "selection_basis": "Frozen training-only CV average precision; unchanged by test results.",
+  "partitions": {
+    "training": {
+      "rows": 3616,
+      "class_counts": {
+        "0": 3199,
+        "1": 417
+      }
+    },
+    "test": {
+      "rows": 905,
+      "class_counts": {
+        "0": 801,
+        "1": 104
+      }
+    }
+  },
+  "full_training_refit_count": 4,
+  "applied_rules": {
+    "positive_class": {
+      "source_label": "yes",
+      "encoded_value": 1
+    },
+    "classification_threshold": 0.5,
+    "positive_prediction_rule": "p_yes >= 0.5",
+    "ranking_fraction": 0.2,
+    "selection_size_rule": "ceil(0.2 * n)",
+    "ranking_order": "p_yes descending; source_row_id ascending for score ties",
+    "threshold_optimization": false
+  },
+  "analytical_random_reference": {
+    "record_count": 905,
+    "total_subscribers": 104,
+    "selected_count": 181,
+    "contact_fraction": 0.2,
+    "test_prevalence": 0.11491712707182321,
+    "expected_capture": 0.2,
+    "expected_precision": 0.11491712707182321,
+    "expected_lift": 1.0,
+    "expected_selected_subscribers": 20.8
+  },
+  "test_metrics": [
+    {
+      "model_family": "baseline",
+      "average_precision": 0.11491712707182321,
+      "roc_auc": 0.5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "tn": 801,
+      "fp": 0,
+      "fn": 104,
+      "tp": 0
+    },
+    {
+      "model_family": "logistic_regression",
+      "average_precision": 0.305830482972092,
+      "roc_auc": 0.6831964851627773,
+      "precision": 0.5925925925925926,
+      "recall": 0.15384615384615385,
+      "f1": 0.24427480916030533,
+      "tn": 790,
+      "fp": 11,
+      "fn": 88,
+      "tp": 16
+    },
+    {
+      "model_family": "decision_tree",
+      "average_precision": 0.27766059399736054,
+      "roc_auc": 0.630347882454624,
+      "precision": 0.5806451612903226,
+      "recall": 0.17307692307692307,
+      "f1": 0.26666666666666666,
+      "tn": 788,
+      "fp": 13,
+      "fn": 86,
+      "tp": 18
+    },
+    {
+      "model_family": "random_forest",
+      "average_precision": 0.34223787313141196,
+      "roc_auc": 0.6983218092768655,
+      "precision": 0.7222222222222222,
+      "recall": 0.125,
+      "f1": 0.21311475409836064,
+      "tn": 796,
+      "fp": 5,
+      "fn": 91,
+      "tp": 13
+    }
+  ],
+  "top20_results": [
+    {
+      "model_family": "baseline",
+      "record_count": 905,
+      "total_subscribers": 104,
+      "selected_count": 181,
+      "selected_subscribers": 24,
+      "contact_fraction": 0.2,
+      "precision_at20": 0.13259668508287292,
+      "capture_at20": 0.23076923076923078,
+      "lift_at20": 1.1538461538461537
+    },
+    {
+      "model_family": "logistic_regression",
+      "record_count": 905,
+      "total_subscribers": 104,
+      "selected_count": 181,
+      "selected_subscribers": 43,
+      "contact_fraction": 0.2,
+      "precision_at20": 0.23756906077348067,
+      "capture_at20": 0.41346153846153844,
+      "lift_at20": 2.067307692307692
+    },
+    {
+      "model_family": "decision_tree",
+      "record_count": 905,
+      "total_subscribers": 104,
+      "selected_count": 181,
+      "selected_subscribers": 44,
+      "contact_fraction": 0.2,
+      "precision_at20": 0.2430939226519337,
+      "capture_at20": 0.4230769230769231,
+      "lift_at20": 2.1153846153846154
+    },
+    {
+      "model_family": "random_forest",
+      "record_count": 905,
+      "total_subscribers": 104,
+      "selected_count": 181,
+      "selected_subscribers": 51,
+      "contact_fraction": 0.2,
+      "precision_at20": 0.281767955801105,
+      "capture_at20": 0.49038461538461536,
+      "lift_at20": 2.4519230769230766
+    }
+  ],
+  "probability_csv": {
+    "float_format": "%.17g",
+    "read_csv_float_precision": "round_trip"
+  },
+  "runtime": {
+    "python": "3.13.5",
+    "packages": {
+      "numpy": "2.1.3",
+      "pandas": "2.2.3",
+      "scikit-learn": "1.6.1",
+      "scipy": "1.15.3",
+      "joblib": "1.4.2",
+      "threadpoolctl": "3.5.0",
+      "matplotlib": "3.10.0"
+    }
+  },
+  "code_provenance": {
+    "source_file_sha256": {
+      "run_analysis.py": "5adca364a6815b301812f134cd5ab7c46803805ccbf040708004f75a345f2a4c",
+      "bank_marketing/evaluation.py": "9a1ef772eb59169e1163c1b1446a9c1fd883e946609de8fb6dc0c525d60d1421",
+      "bank_marketing/data.py": "619c6e31361dbab29e9fed9651c34338862e2b996e230efca79da79d69b6b28f",
+      "bank_marketing/preprocessing.py": "269969425db8fe84e0931152d5697b6ffb358e62e9663ad661ab74abcb1f8608",
+      "bank_marketing/modeling.py": "97d67664a4c0644c2a23b635bf86d7a72d42998ab494216ee7d38c000b736d7a"
+    },
+    "training_source_file_sha256": {
+      "run_analysis.py": "6742881f00e428d180ad25c13f8e4a20b40ace7eea05379481ef2ba97f6067b0",
+      "bank_marketing/data.py": "619c6e31361dbab29e9fed9651c34338862e2b996e230efca79da79d69b6b28f",
+      "bank_marketing/preprocessing.py": "269969425db8fe84e0931152d5697b6ffb358e62e9663ad661ab74abcb1f8608",
+      "bank_marketing/modeling.py": "97d67664a4c0644c2a23b635bf86d7a72d42998ab494216ee7d38c000b736d7a"
+    },
+    "note": "New runner/evaluation hashes identify evaluation code; the historical training runner hash remains unchanged in model_selection.json."
+  }
+}
