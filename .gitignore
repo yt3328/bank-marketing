@@ -8,3 +8,7 @@ __pycache__/
 __MACOSX/
 ._*
 tmp/
+*.zip
+*.log
+~$*
+/final_upload/
